@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>LFG — Looking For Group</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: {
+        sf: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', '"Helvetica Neue"', 'sans-serif'],
+      },
+    }
+  }
+}
+</script>
+<style>
+:root {
+  --primary: #736CED;
+  --free-green: #34C759;
+  --avatar-gray: #5A5A6E;
+}
+
+* { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: #1a1a1a;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none; -webkit-user-select: none;
+}
+
+/* ── Phone Frame ── */
+.phone-frame {
+  --pw: 390px; --ph: 844px;
+  width:  min(var(--pw), 100vw, calc(90vh * 390 / 844));
+  height: min(var(--ph), 90vh, calc(100vw * 844 / 390));
+  background: #FFFFFF;
+  border-radius: 40px;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  box-shadow:
+    0 0 0 3px #1a1a1a,
+    0 0 0 6px #2a2a2a,
+    0 20px 60px rgba(0,0,0,0.5);
+  position: relative;
+  transition: background-color 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.phone-frame.transition-bg { transition: background-color 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.phone-frame.no-transition { transition: none; }
+@media (max-width: 420px) {
+  .phone-frame { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
+}
+
+/* ── Status Bar ── */
+.status-bar {
+  flex-shrink: 0; height: 44px;
+  background: rgba(255,255,255,0.45);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  display: flex; align-items: flex-end; justify-content: space-between;
+  padding: 0 28px 8px; font-size: 12px; font-weight: 600;
+  color: #1C1C1E; z-index: 30; transition: color 0.5s ease;
+}
+
+/* ── Header ── */
+.app-header {
+  flex-shrink: 0; height: 48px;
+  background: rgba(255,255,255,0.45);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px; z-index: 30;
+}
+.header-title { font-weight: 800; font-size: 19px; letter-spacing: -0.5px; transition: color 0.5s ease; }
+
+/* ── Content Area ── */
+.content-area {
+  flex: 1; min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ── Tab Content ── */
+.tab-content { display: none; }
+.tab-content.active {
+  display: flex; flex-direction: column;
+  position: absolute; inset: 0;
+  overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  animation: tabIn 0.3s ease;
+}
+.tab-content.active::-webkit-scrollbar { display: none; }
+@keyframes tabIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Tab Bar ── */
+.tab-bar {
+  flex-shrink: 0; height: 84px; padding-bottom: 20px;
+  background: rgba(255,255,255,0.45);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  display: flex; align-items: center; justify-content: center; gap: 32px;
+  z-index: 30;
+}
+.tab-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 8px 14px; border: none; background: none; cursor: pointer;
+  font-family: inherit; min-width: 56px; min-height: 44px;
+  justify-content: center; transition: color 0.5s ease;
+}
+.tab-btn svg { width: 23px; height: 23px; }
+.tab-btn span { font-size: 10px; font-weight: 600; letter-spacing: 0.3px; }
+
+/* ── Status Hero ── */
+.status-hero {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 44px 20px 0;
+}
+.status-text {
+  font-size: 80px; font-weight: 800; letter-spacing: -3px;
+  line-height: 0.95; margin: 0;
+  transition: color 0.5s ease;
+}
+.status-sub {
+  font-size: 15px; font-weight: 500;
+  margin: 6px 0 28px; letter-spacing: 0.5px;
+  transition: color 0.5s ease; min-height: 20px;
+}
+
+/* ── Slider ── */
+.slider-wrap { padding: 0 24px; margin-bottom: 20px; }
+.slider-track {
+  position: relative;
+  width: 100%; height: 60px; border-radius: 34px;
+  background: #E5E5EA; overflow: hidden;
+  cursor: grab; transition: background-color 0.5s ease;
+  display: flex; align-items: center; justify-content: center;
+}
+.slider-track:active { cursor: grabbing; }
+.slider-track.dragging { cursor: grabbing; }
+
+.slider-text {
+  font-size: 17px; font-weight: 600;
+  color: #1C1C1E; letter-spacing: 0.3px;
+  pointer-events: none;
+  transition: opacity 0.15s ease, color 0.5s ease;
+  z-index: 1; position: relative;
+}
+
+.slider-knob {
+  position: absolute; top: 6px; left: 6px;
+  width: 48px; height: 48px; border-radius: 48px;
+  background: #FFFFFF;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.12), 0 1px 3px rgba(0,0,0,0.06);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 2; touch-action: none;
+  transition: left 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.slider-knob.no-transition { transition: none; }
+.slider-knob svg { width: 22px; height: 22px; transition: color 0.3s ease; }
+.slider-knob.free svg { transform: scaleX(-1); }
+
+/* ── Sticky Action Button ── */
+.sticky-action {
+  position: sticky; bottom: 0; margin-top: auto;
+  padding: 16px 20px 20px; z-index: 5;
+  transition: background 0.5s ease;
+}
+.btn-primary-pill {
+  width: 100%; padding: 18px 24px; border: none; border-radius: 36px;
+  background: var(--primary); color: #fff;
+  font-size: 18px; font-weight: 700; font-family: inherit;
+  cursor: pointer; letter-spacing: -0.3px;
+  transition: all 0.5s ease;
+}
+.btn-primary-pill:active { transform: scale(0.97); }
+
+/* ── Bottom Sheet ── */
+.modal-overlay {
+  position: absolute; inset: 0; background: rgba(0,0,0,0.40);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  z-index: 50; display: flex; align-items: flex-end;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.modal-overlay.open { opacity: 1; pointer-events: auto; }
+.bottom-sheet {
+  width: 100%; height: 70%;
+  background: #FEF9FF;
+  border-radius: 32px 32px 0 0;
+  transform: translateY(100%);
+  transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+  display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: 0 -12px 48px rgba(0,0,0,0.15);
+}
+.modal-overlay.open .bottom-sheet { transform: translateY(0); }
+.sheet-handle { width: 40px; height: 5px; border-radius: 5px; background: #D1D1D6; margin: 12px auto 4px; flex-shrink: 0; }
+.sheet-body { flex: 1; overflow-y: auto; padding: 8px 20px 28px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: none; }
+.sheet-body::-webkit-scrollbar { display: none; }
+
+.menu-btn-hero {
+  width: 100%; padding: 22px 20px; border: none; border-radius: 28px;
+  background: var(--primary); color: #fff;
+  font-size: 20px; font-weight: 700; font-family: inherit;
+  cursor: pointer; text-align: center; letter-spacing: -0.4px;
+  box-shadow: 0 6px 28px rgba(115,108,237,0.3);
+  transition: all 0.2s ease;
+}
+.menu-btn-hero:active { transform: scale(0.98); }
+
+.menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.menu-btn-tile {
+  padding: 20px 14px; border: none; border-radius: 24px;
+  background: #F2DFD7; color: #736CED;
+  font-size: 15px; font-weight: 600; font-family: inherit;
+  cursor: pointer; text-align: center; letter-spacing: -0.2px;
+  transition: all 0.2s ease;
+  aspect-ratio: 1 / 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+}
+.menu-btn-tile:active { transform: scale(0.96); background: #e8d4cc; }
+.menu-btn-tile .tile-emoji { font-size: 30px; }
+
+.menu-btn-other {
+  width: 100%; padding: 16px; border: none; border-radius: 24px;
+  background: rgba(159,159,237,0.20); color: #736CED;
+  font-size: 16px; font-weight: 600; font-family: inherit;
+  cursor: pointer; text-align: center; letter-spacing: -0.2px;
+  transition: all 0.2s ease;
+}
+.menu-btn-other:active { background: rgba(159,159,237,0.30); }
+
+/* ── Toast ── */
+.toast {
+  position: absolute; top: 60px; left: 50%;
+  transform: translateX(-50%) translateY(-140px);
+  background: var(--primary); color: #fff;
+  padding: 16px 28px; border-radius: 32px;
+  font-weight: 700; font-size: 16px;
+  display: flex; align-items: center; gap: 10px;
+  z-index: 60;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+  pointer-events: none; letter-spacing: -0.2px;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ── Profile Modal ── */
+.profile-modal {
+  position: absolute; inset: 0; z-index: 55;
+  background: #FEF9FF;
+  transform: translateY(100%);
+  transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+  display: flex; flex-direction: column;
+}
+.profile-modal.open { transform: translateY(0); }
+.profile-close { font-size: 32px; font-weight: 900; color: #000; cursor: pointer; background: none; border: none; font-family: inherit; padding: 10px 16px; line-height: 1; }
+.cal-time-label { font-size: 9px; font-weight: 700; color: #B0B0B0; text-align: right; padding-right: 6px; line-height: 1; }
+.cal-hour-cell { border-radius: 3px; }
+.cal-hour-cell.free { background: #34C759; }
+.cal-hour-cell.busy { background: #E5E5EA; }
+.cal-day-header { font-size: 10px; font-weight: 800; color: #8E8E93; text-align: center; text-transform: uppercase; }
+.profile-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.profile-scroll::-webkit-scrollbar { display: none; }
+.profile-follow-btn:active { transform: scale(0.97); }
+
+/* ── Friend Row ── */
+.friend-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 13px 0;
+}
+.friend-name { font-weight: 600; font-size: 17px; margin: 0 0 2px; letter-spacing: -0.2px; transition: color 0.5s ease; }
+.friend-sub { font-size: 13px; margin: 0; transition: color 0.5s ease; }
+
+/* ── Group Card ── */
+.group-card { background: #FFFFFF; border-radius: 28px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.03); }
+.group-expand { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.4s cubic-bezier(0.22, 0.61, 0.36, 1); }
+.group-expand.open { grid-template-rows: 1fr; }
+.group-expand > div { overflow: hidden; }
+
+/* ── Poll ── */
+.poll-bar { height: 8px; border-radius: 8px; background: #EEECF2; overflow: hidden; }
+.poll-bar-fill { height: 100%; border-radius: 8px; background: var(--primary); transition: width 0.5s cubic-bezier(0.22, 0.61, 0.36, 1); }
+.poll-option {
+  padding: 16px 18px; border-radius: 18px;
+  background: #F8F8FA; cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex; align-items: center; gap: 10px;
+}
+.poll-option:active { background: #EEEEF2; }
+.poll-option.voted { background: rgba(115,108,237,0.08); box-shadow: inset 0 0 0 2px rgba(115,108,237,0.25); }
+
+/* ── Scrapbook ── */
+.scrapbook-thumb {
+  width: 60px; height: 60px; border-radius: 18px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; position: relative;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.scrapbook-thumb:active { transform: scale(0.92); }
+.scrapbook-thumb::after {
+  content: ''; position: absolute; inset: 0; border-radius: 18px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.20) 0%, transparent 50%, rgba(0,0,0,0.04) 100%);
+  pointer-events: none;
+}
+
+/* ── Map ── */
+.map-toggle-btn {
+  flex: 1; padding: 10px; border: none; border-radius: 14px;
+  font-weight: 600; font-size: 14px; cursor: pointer;
+  font-family: inherit; letter-spacing: -0.2px;
+  transition: all 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.map-pin {
+  width: 32px; height: 32px; border-radius: 32px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; color: #fff;
+  position: absolute;
+}
+.map-pin.free { background: var(--free-green); box-shadow: 0 0 0 6px rgba(52,199,89,0.18), 0 4px 16px rgba(0,0,0,0.1); animation: pinPulse 2.5s ease-in-out infinite; }
+.map-pin.busy { background: #B0B0B0; box-shadow: 0 0 0 4px rgba(176,176,176,0.12), 0 2px 8px rgba(0,0,0,0.06); }
+@keyframes pinPulse {
+  0%, 100% { box-shadow: 0 0 0 6px rgba(52,199,89,0.18), 0 4px 16px rgba(0,0,0,0.1); }
+  50% { box-shadow: 0 0 0 14px rgba(52,199,89,0.05), 0 4px 20px rgba(0,0,0,0.12); }
+}
+</style>
+</head>
+<body>
+
+<div class="phone-frame no-transition" id="phoneFrame">
+
+  <div class="status-bar" id="statusBar">
+    <span>9:41</span>
+    <span style="display:flex;gap:3px;">●●●●○&nbsp;WiFi&nbsp;🔋</span>
+  </div>
+
+  <div class="app-header" id="appHeader">
+    <span class="header-title" id="headerTitle" style="color:#1C1C1E;">LFG</span>
+    <div style="width:34px;height:34px;border-radius:34px;background:var(--avatar-gray);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;">A</div>
+  </div>
+
+  <div class="content-area" id="contentArea">
+
+    <!-- ═══ HOME TAB ═══ -->
+    <div class="tab-content active" id="tabHome">
+      <div class="status-hero">
+        <h1 class="status-text" id="statusHeroText" style="color:#1C1C1E;">BUSY</h1>
+        <p class="status-sub" id="statusHeroSub" style="color:#8E8E93;"></p>
+      </div>
+
+      <div class="slider-wrap">
+        <div class="slider-track" id="sliderTrack">
+          <span class="slider-text" id="sliderText">slide to be free</span>
+          <div class="slider-knob" id="sliderKnob">
+            <svg id="knobIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 4 17 12 9 20"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:0 24px;">
+        <p id="friendsLabel" style="font-weight:700;font-size:13px;color:#8E8E93;text-transform:uppercase;letter-spacing:0.8px;margin:0 0 4px;">Friends</p>
+      </div>
+      <div style="margin:0 24px;" id="homeFriendsList"></div>
+
+      <div class="sticky-action" id="stickyAction" style="background:linear-gradient(180deg, transparent 0%, #FFFFFF 35%, #FFFFFF 100%);">
+        <button class="btn-primary-pill" id="makePlanBtn" onclick="openPlanMenu()">Make a Plan</button>
+      </div>
+    </div>
+
+    <!-- ═══ GROUPS TAB ═══ -->
+    <div class="tab-content" id="tabGroups">
+      <div style="padding:28px 24px 8px;">
+        <h1 style="font-size:30px;font-weight:800;color:#1C1C1E;margin:0;letter-spacing:-1px;">Your Groups</h1>
+        <p style="font-size:15px;color:#8E8E93;margin:4px 0 0;font-weight:500;">Activity-based, not friend cliques</p>
+      </div>
+
+      <div class="group-card" style="margin:0 20px 14px;">
+        <div onclick="toggleGroup('climbing')" style="padding:18px 22px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;">
+          <div style="display:flex;align-items:center;gap:14px;">
+            <div style="width:48px;height:48px;border-radius:20px;background:#FF9F43;display:flex;align-items:center;justify-content:center;font-size:24px;">🧗</div>
+            <div><p style="font-weight:700;font-size:18px;color:#1C1C1E;margin:0;letter-spacing:-0.3px;">Climbing Crew</p><p style="font-size:13px;color:#8E8E93;margin:2px 0 0;font-weight:500;">6 members · 2 upcoming</p></div>
+          </div>
+          <svg id="chevronClimbing" width="22" height="22" viewBox="0 0 22 22" fill="none" style="transition:transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);"><path d="M7.5 4.5l6.5 6.5-6.5 6.5" stroke="#C7C7CC" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="group-expand" id="expandClimbing"><div>
+          <div style="padding:0 22px 20px;">
+            <p style="font-weight:700;font-size:15px;color:#1C1C1E;margin:0 0 10px;">📅 Upcoming: Weekend Climb</p>
+            <div style="display:flex;flex-direction:column;gap:10px;" id="pollClimbing"></div>
+            <p style="font-weight:700;font-size:15px;color:#1C1C1E;margin:20px 0 10px;">🧾 Scrapbook</p>
+            <div style="display:flex;gap:10px;overflow-x:auto;" id="scrapbookClimbing"></div>
+          </div>
+        </div></div>
+      </div>
+
+      <div class="group-card" style="margin:0 20px 14px;">
+        <div onclick="toggleGroup('gaming')" style="padding:18px 22px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;">
+          <div style="display:flex;align-items:center;gap:14px;">
+            <div style="width:48px;height:48px;border-radius:20px;background:#7C5CFC;display:flex;align-items:center;justify-content:center;font-size:24px;">🎮</div>
+            <div><p style="font-weight:700;font-size:18px;color:#1C1C1E;margin:0;letter-spacing:-0.3px;">PC Gamers</p><p style="font-size:13px;color:#8E8E93;margin:2px 0 0;font-weight:500;">5 members · 1 upcoming</p></div>
+          </div>
+          <svg id="chevronGaming" width="22" height="22" viewBox="0 0 22 22" fill="none" style="transition:transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);"><path d="M7.5 4.5l6.5 6.5-6.5 6.5" stroke="#C7C7CC" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="group-expand" id="expandGaming"><div>
+          <div style="padding:0 22px 20px;">
+            <p style="font-weight:700;font-size:15px;color:#1C1C1E;margin:0 0 10px;">📅 Upcoming: Weeknight Gaming</p>
+            <div style="display:flex;flex-direction:column;gap:10px;" id="pollGaming"></div>
+            <p style="font-weight:700;font-size:15px;color:#1C1C1E;margin:20px 0 10px;">🧾 Scrapbook</p>
+            <div style="display:flex;gap:10px;overflow-x:auto;" id="scrapbookGaming"></div>
+          </div>
+        </div></div>
+      </div>
+      <div style="height:32px;flex-shrink:0;"></div>
+    </div>
+
+    <!-- ═══ MAP / FRIENDS TAB ═══ -->
+    <div class="tab-content" id="tabMap">
+      <div style="padding:28px 24px 12px;">
+        <h1 style="font-size:30px;font-weight:800;color:#1C1C1E;margin:0;letter-spacing:-1px;">Friends</h1>
+        <p style="font-size:15px;color:#8E8E93;margin:4px 0 0;font-weight:500;">See who's around</p>
+      </div>
+
+      <div style="margin:0 20px 16px;display:flex;background:#EEECF2;border-radius:16px;padding:4px;">
+        <button onclick="switchMapView('map')" id="btnMapView" class="map-toggle-btn" style="background:#fff;color:#1C1C1E;box-shadow:0 1px 4px rgba(0,0,0,0.06);">🗺 Map</button>
+        <button onclick="switchMapView('list')" id="btnListView" class="map-toggle-btn" style="background:transparent;color:#8E8E93;box-shadow:none;">📋 List</button>
+      </div>
+
+      <div id="mapView" style="margin:0 20px 16px;">
+        <div style="position:relative;height:320px;background:#E8F0E4;border-radius:28px;overflow:hidden;">
+          <svg width="100%" height="100%" style="position:absolute;inset:0;">
+            <defs><pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M 48 0 L 0 0 0 48" fill="none" stroke="rgba(0,0,0,0.04)" stroke-width="1"/></pattern></defs>
+            <rect width="100%" height="100%" fill="url(#grid)"/>
+            <line x1="0" y1="155" x2="100%" y2="155" stroke="rgba(255,255,255,0.55)" stroke-width="22"/>
+            <line x1="200" y1="0" x2="200" y2="100%" stroke="rgba(255,255,255,0.40)" stroke-width="14"/>
+            <line x1="115" y1="0" x2="115" y2="100%" stroke="rgba(255,255,255,0.40)" stroke-width="14"/>
+            <line x1="295" y1="70" x2="295" y2="280" stroke="rgba(255,255,255,0.30)" stroke-width="10"/>
+          </svg>
+          <div style="position:absolute;top:12%;left:18%;" class="map-pin free">J</div>
+          <div style="position:absolute;top:46%;left:52%;" class="map-pin free">M</div>
+          <div style="position:absolute;top:22%;left:68%;" class="map-pin busy">J</div>
+          <div style="position:absolute;top:60%;left:28%;" class="map-pin free">T</div>
+          <div style="position:absolute;top:74%;left:74%;" class="map-pin busy">C</div>
+          <div style="position:absolute;top:34%;left:40%;" class="map-pin free">A</div>
+          <div style="position:absolute;top:42%;left:40%;width:44px;height:44px;border-radius:44px;background:rgba(115,108,237,0.12);border:3px solid var(--primary);display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);pointer-events:none;"><div style="width:12px;height:12px;border-radius:12px;background:var(--primary);box-shadow:0 0 18px rgba(115,108,237,0.5);"></div></div>
+          <div style="position:absolute;bottom:14px;left:14px;background:rgba(255,255,255,0.90);border-radius:16px;padding:10px 16px;font-size:11px;font-weight:600;color:#1C1C1E;display:flex;gap:16px;backdrop-filter:blur(12px);">
+            <span style="display:flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:9px;background:var(--free-green);display:inline-block;"></span> Free</span>
+            <span style="display:flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:9px;background:#B0B0B0;display:inline-block;"></span> Busy</span>
+          </div>
+        </div>
+      </div>
+      <div id="listView" style="display:none;margin:0 24px 16px;" class="friend-list-container"></div>
+    </div>
+  </div>
+
+  <!-- Tab Bar -->
+  <div class="tab-bar" id="tabBar">
+    <button class="tab-btn" id="tabBtnHome" style="color:#1C1C1E;" onclick="switchTab('home')">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1H5a1 1 0 01-1-1v-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 21V12h6v9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="tab-btn" id="tabBtnGroups" style="color:#8E8E93;" onclick="switchTab('groups')">
+      <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="10" r="3" stroke="currentColor" stroke-width="2"/><path d="M2 20c0-3 2.5-5 5.5-5h3c1 0 1.9.2 2.7.6M12 17c0-2.5 2-4.5 4.5-4.5H18c3 0 4 2 4 4.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Groups</span>
+    </button>
+    <button class="tab-btn" id="tabBtnMap" style="color:#8E8E93;" onclick="switchTab('map')">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.5" stroke="currentColor" stroke-width="2"/></svg>
+      <span>Map</span>
+    </button>
+  </div>
+
+  <!-- Make a Plan Bottom Sheet -->
+  <div class="modal-overlay" id="planOverlay" onclick="closePlanMenu(event)">
+    <div class="bottom-sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="sheet-body">
+        <button class="menu-btn-hero" onclick="selectActivity('Valorant 5-stack')">🎮&nbsp;&nbsp;Valorant 5-stack</button>
+        <div class="menu-grid">
+          <button class="menu-btn-tile" onclick="selectActivity('Bouldering Session')"><span class="tile-emoji">🧗</span>Bouldering</button>
+          <button class="menu-btn-tile" onclick="selectActivity('Grab Tacos')"><span class="tile-emoji">🌮</span>Grab Tacos</button>
+          <button class="menu-btn-tile" onclick="selectActivity('Study Group')"><span class="tile-emoji">📚</span>Study Group</button>
+          <button class="menu-btn-tile" onclick="selectActivity('Hit the Gym')"><span class="tile-emoji">💪</span>Hit the Gym</button>
+        </div>
+        <button class="menu-btn-other" onclick="selectActivity('Other')">Other...</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div class="profile-modal" id="profileModal">
+    <div style="flex-shrink:0;padding:12px 16px;display:flex;align-items:center;">
+      <button class="profile-close" onclick="closeProfile()">✕</button>
+    </div>
+    <div class="profile-scroll" style="padding:0 24px 32px;">
+      <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:28px;">
+        <div id="profileAvatar" style="width:88px;height:88px;border-radius:50%;background:var(--avatar-gray);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:36px;flex-shrink:0;"></div>
+        <h2 id="profileName" style="font-size:26px;font-weight:800;color:#1C1C1E;margin:16px 0 4px;letter-spacing:-0.5px;"></h2>
+        <p id="profileSub" style="font-size:14px;color:#8E8E93;margin:0;"></p>
+        <p id="profileBio" style="font-size:15px;color:#8E8E93;text-align:center;margin:14px 0 0;line-height:1.4;max-width:280px;"></p>
+      </div>
+
+      <p id="profileMutual" style="font-size:14px;color:#8E8E93;margin:0 0 20px;line-height:1.4;text-align:center;"></p>
+
+      <div style="display:flex;gap:10px;margin-bottom:32px;">
+        <button id="profileFollowBtn" onclick="toggleFollow()" style="width:46px;height:38px;border-radius:12px;border:2px solid #D1D1D6;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.2s ease;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1C1E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>
+        </button>
+        <button style="flex:1;padding:8px 16px;border:none;border-radius:14px;background:#736CED;color:#fff;font-weight:600;font-size:15px;font-family:inherit;cursor:pointer;transition:all 0.2s ease;" onclick="inviteFriend()">Invite</button>
+      </div>
+
+      <p style="font-weight:700;font-size:13px;color:#8E8E93;text-transform:uppercase;letter-spacing:0.8px;margin:0 0 12px;">Hourly Availability</p>
+      <div id="profileCalendar" style="overflow-x:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 9l4 4 8-8" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span id="toastMsg">RSVPs Sent!</span>
+  </div>
+
+</div>
+
+<script>
+// ═══ DATA ═══
+const FRIENDS = [
+  { id: 'joe', name: 'Joe', status: 'free', initial: 'J', subtitle: 'Upper Arlington • 1.2 mi', bio: 'Always down to boulder or grab food. Usually free after 5 PM.', mutualGroups: ['Climbing Crew', 'Foodies', 'Hiking Club', 'Weekend Warriors'], avail: [1,1,1,0,1,1,1] },
+  { id: 'marcus', name: 'Marcus', status: 'free', initial: 'M', subtitle: 'OSU Campus • 0.8 mi', bio: 'CS major. Valorant ranked grinder. Free between classes and late nights.', mutualGroups: ['PC Gamers', 'Study Group', 'Intramural Soccer'], avail: [0,1,1,1,1,1,0] },
+  { id: 'taylor', name: 'Taylor', status: 'free', initial: 'T', subtitle: 'Short North • 3.4 mi', bio: 'Art student & coffee enthusiast. Always looking for gallery buddies.', mutualGroups: ['Climbing Crew', 'Coffee Club', 'Sketch Meetups', '5 others'], avail: [1,1,1,1,0,1,1] },
+  { id: 'alex', name: 'Alex', status: 'free', initial: 'A', subtitle: 'Downtown • 5.1 mi', bio: 'New to town! Love trying new restaurants and exploring the city.', mutualGroups: ['Foodies', 'Climbing Crew', 'Board Game Night'], avail: [1,1,1,1,1,0,0] },
+  { id: 'jordan', name: 'Jordan', status: 'busy', initial: 'J', subtitle: 'At home • Busy', bio: 'On a deadline this week. Back to hanging out next Tuesday.', mutualGroups: ['PC Gamers', 'Climbing Crew', 'Study Group'], avail: [0,0,0,0,0,1,1] },
+  { id: 'casey', name: 'Casey', status: 'busy', initial: 'C', subtitle: 'At work • Busy', bio: 'Working late shifts all week. Usually free on weekends for brunch.', mutualGroups: ['Brunch Squad', 'Climbing Crew', 'Yoga Club'], avail: [0,0,0,0,1,1,0] },
+];
+
+const POLL_DATA = {
+  climbing: { title: 'Weekend Climb', options: [
+    { id: 'sat-10am', label: 'Sat 10:00 AM', votes: 3 },
+    { id: 'sat-2pm', label: 'Sat 2:00 PM', votes: 2 },
+    { id: 'sun-11am', label: 'Sun 11:00 AM', votes: 1 },
+  ]},
+  gaming: { title: 'Weeknight Gaming', options: [
+    { id: 'tue-8pm', label: 'Tue 8:00 PM', votes: 2 },
+    { id: 'wed-7pm', label: 'Wed 7:00 PM', votes: 4 },
+    { id: 'thu-9pm', label: 'Thu 9:00 PM', votes: 1 },
+  ]}
+};
+
+const SCRAPBOOK_COLORS = {
+  climbing: ['#FF9F43','#EE5A24','#FECA57','#54A0FF','#FF6B6B'],
+  gaming: ['#7C5CFC','#5F27CD','#00D2D3','#FF9FF3','#48DBFB'],
+};
+const SCRAPBOOK_EMOJI = {
+  climbing: ['📸','🏔️','🧗‍♂️','🤝','🎉'],
+  gaming: ['🖥️','🏆','🎧','⌨️','🎯'],
+};
+
+// ═══ STATE ═══
+let state = {
+  activeTab: 'home',
+  isFree: false,
+  expandedGroups: {},
+  pollVotes: JSON.parse(JSON.stringify(POLL_DATA)),
+  userVotes: {},
+  mapView: 'map',
+};
+
+// ═══ SLIDER STATE ═══
+let slider = {
+  isDragging: false, startClientX: 0, startKnobX: 0,
+  currentX: 0, percentage: 0, trackLeft: 0, trackWidth: 0,
+};
+
+const phoneFrame = document.getElementById('phoneFrame');
+const sliderTrack = document.getElementById('sliderTrack');
+const sliderKnob = document.getElementById('sliderKnob');
+const sliderText = document.getElementById('sliderText');
+const statusHeroText = document.getElementById('statusHeroText');
+const statusHeroSub = document.getElementById('statusHeroSub');
+const stickyAction = document.getElementById('stickyAction');
+const makePlanBtn = document.getElementById('makePlanBtn');
+const headerTitle = document.getElementById('headerTitle');
+const knobIcon = document.getElementById('knobIcon');
+const statusBar = document.getElementById('statusBar');
+const appHeader = document.getElementById('appHeader');
+const tabBar = document.getElementById('tabBar');
+const friendsLabel = document.getElementById('friendsLabel');
+
+// ═══ INIT ═══
+function init() {
+  renderHomeFriends();
+  renderFriendList();
+  renderAllPolls();
+  renderAllScrapbooks();
+  initSlider();
+}
+
+// ═══ TAB SWITCHING ═══
+function switchTab(tab) {
+  if (state.activeTab === tab) return;
+  state.activeTab = tab;
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => { el.classList.remove('active'); });
+  document.getElementById({home:'tabHome',groups:'tabGroups',map:'tabMap'}[tab]).classList.add('active');
+  const btn = document.getElementById({home:'tabBtnHome',groups:'tabBtnGroups',map:'tabBtnMap'}[tab]);
+  btn.classList.add('active');
+  updateTabBtnColors(state.isFree ? 1 : 0);
+  document.getElementById('contentArea').scrollTop = 0;
+}
+
+// ═══ SLIDER ═══
+function initSlider() {
+  updateTrackBounds();
+  sliderKnob.addEventListener('mousedown', onDragStart);
+  sliderKnob.addEventListener('touchstart', onDragStart, { passive: false });
+  document.addEventListener('mousemove', onDragMove);
+  document.addEventListener('touchmove', onDragMove, { passive: false });
+  document.addEventListener('mouseup', onDragEnd);
+  document.addEventListener('touchend', onDragEnd);
+  window.addEventListener('resize', () => { updateTrackBounds(); if (!slider.isDragging) positionKnob(slider.currentX); });
+}
+
+function updateTrackBounds() {
+  const rect = sliderTrack.getBoundingClientRect();
+  const knobW = sliderKnob.offsetWidth;
+  slider.trackLeft = rect.left;
+  slider.trackWidth = rect.width - knobW - 12;
+}
+
+function onDragStart(e) {
+  e.preventDefault();
+  slider.isDragging = true;
+  slider.startClientX = e.touches ? e.touches[0].clientX : e.clientX;
+  slider.startKnobX = slider.currentX;
+  updateTrackBounds();
+  sliderKnob.classList.add('no-transition');
+  phoneFrame.classList.add('no-transition');
+  phoneFrame.classList.remove('transition-bg');
+  sliderTrack.classList.add('dragging');
+}
+
+function onDragMove(e) {
+  if (!slider.isDragging) return;
+  e.preventDefault();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const delta = clientX - slider.startClientX;
+  let newX = slider.startKnobX + delta;
+  newX = Math.max(0, Math.min(slider.trackWidth, newX));
+  slider.currentX = newX;
+  slider.percentage = slider.trackWidth > 0 ? newX / slider.trackWidth : 0;
+  updateSliderVisuals(slider.percentage);
+}
+
+function onDragEnd(e) {
+  if (!slider.isDragging) return;
+  slider.isDragging = false;
+  sliderTrack.classList.remove('dragging');
+  sliderKnob.classList.remove('no-transition');
+  phoneFrame.classList.remove('no-transition');
+  phoneFrame.classList.add('transition-bg');
+  if (slider.percentage >= 0.70) { snapTo(1); }
+  else { snapTo(0); }
+}
+
+function snapTo(target) {
+  slider.currentX = target * slider.trackWidth;
+  slider.percentage = target;
+  sliderKnob.style.left = (6 + slider.currentX) + 'px';
+  updateSliderVisuals(target);
+
+  if (target === 1) {
+    state.isFree = true;
+    statusHeroText.textContent = 'FREE';
+    statusHeroText.style.color = '#FFFFFF';
+    statusHeroSub.textContent = "you're available";
+    statusHeroSub.style.color = 'rgba(255,255,255,0.55)';
+    sliderKnob.classList.add('free');
+    knobIcon.style.color = '#736CED';
+    phoneFrame.style.backgroundColor = '#736CED';
+    stickyAction.style.background = 'linear-gradient(180deg, transparent 0%, #736CED 35%, #736CED 100%)';
+    makePlanBtn.style.background = '#FFFFFF';
+    makePlanBtn.style.color = '#736CED';
+    headerTitle.style.color = '#FFFFFF';
+    sliderTrack.style.backgroundColor = 'rgba(255,255,255,0.30)';
+    sliderText.style.color = '#FFFFFF';
+    statusBar.style.color = '#FFFFFF';
+    friendsLabel.style.color = 'rgba(255,255,255,0.45)';
+    statusBar.style.background = 'rgba(115,108,237,0.40)';
+    appHeader.style.background = 'rgba(115,108,237,0.40)';
+    tabBar.style.background = 'rgba(115,108,237,0.40)';
+  } else {
+    state.isFree = false;
+    statusHeroText.textContent = 'BUSY';
+    statusHeroText.style.color = '#1C1C1E';
+    statusHeroSub.textContent = '';
+    statusHeroSub.style.color = '#8E8E93';
+    sliderKnob.classList.remove('free');
+    knobIcon.style.color = '#1C1C1E';
+    phoneFrame.style.backgroundColor = '#FFFFFF';
+    stickyAction.style.background = 'linear-gradient(180deg, transparent 0%, #FFFFFF 35%, #FFFFFF 100%)';
+    makePlanBtn.style.background = '#736CED';
+    makePlanBtn.style.color = '#FFFFFF';
+    headerTitle.style.color = '#1C1C1E';
+    sliderTrack.style.backgroundColor = '#E5E5EA';
+    sliderText.style.color = '#1C1C1E';
+    statusBar.style.color = '#1C1C1E';
+    friendsLabel.style.color = '#8E8E93';
+    statusBar.style.background = 'rgba(255,255,255,0.45)';
+    appHeader.style.background = 'rgba(255,255,255,0.45)';
+    tabBar.style.background = 'rgba(255,255,255,0.45)';
+  }
+  updateTabBtnColors(target);
+  renderHomeFriends();
+  renderFriendList();
+}
+
+function updateSliderVisuals(pct) {
+  positionKnob(slider.currentX);
+  sliderText.style.opacity = Math.max(0, 1 - pct * 1.6);
+
+  // Background
+  const bg = interpolateBg(pct);
+  phoneFrame.style.backgroundColor = bg;
+  stickyAction.style.background = `linear-gradient(180deg, transparent 0%, ${bg} 35%, ${bg} 100%)`;
+
+  // Track
+  sliderTrack.style.backgroundColor = interpolateTrack(pct);
+
+  // Text colors
+  const txt = interpolateTextColor(pct);
+  const muted = interpolateMutedColor(pct);
+  statusHeroText.style.color = txt;
+  headerTitle.style.color = txt;
+  sliderText.style.color = txt;
+  statusBar.style.color = txt;
+  friendsLabel.style.color = muted;
+
+  // Glass backgrounds
+  const glassBg = interpolateGlassBg(pct);
+  statusBar.style.background = glassBg;
+  appHeader.style.background = glassBg;
+  tabBar.style.background = glassBg;
+
+  // Knob icon
+  knobIcon.style.color = interpolateIconColor(pct);
+
+  // Sticky button
+  makePlanBtn.style.background = interpolateBtnBg(pct);
+  makePlanBtn.style.color = interpolateBtnText(pct);
+
+  // Tab buttons
+  updateTabBtnColors(pct);
+}
+
+function positionKnob(x) { sliderKnob.style.left = (6 + x) + 'px'; }
+
+// ═══ COLOR INTERPOLATION ═══
+function interpolateBg(pct) {
+  const a = { r: 255, g: 255, b: 255 }, b = { r: 115, g: 108, b: 237 };
+  return `rgb(${Math.round(a.r+(b.r-a.r)*pct)}, ${Math.round(a.g+(b.g-a.g)*pct)}, ${Math.round(a.b+(b.b-a.b)*pct)})`;
+}
+function interpolateTrack(pct) {
+  const aR=229,aG=229,aB=234, bR=255,bG=255,bB=255,bA=0.30;
+  return `rgba(${Math.round(aR+(bR-aR)*pct)}, ${Math.round(aG+(bG-aG)*pct)}, ${Math.round(aB+(bB-aB)*pct)}, ${(1+(bA-1)*pct).toFixed(3)})`;
+}
+function interpolateTextColor(pct) {
+  const aR=28,aG=28,aB=30, bR=255,bG=255,bB=255;
+  return `rgb(${Math.round(aR+(bR-aR)*pct)}, ${Math.round(aG+(bG-aG)*pct)}, ${Math.round(aB+(bB-aB)*pct)})`;
+}
+function interpolateMutedColor(pct) {
+  const aR=142,aG=142,aB=147, bR=255,bG=255,bB=255;
+  return `rgb(${Math.round(aR+(bR-aR)*pct)}, ${Math.round(aG+(bG-aG)*pct)}, ${Math.round(aB+(bB-aB)*pct)})`;
+}
+function interpolateIconColor(pct) {
+  const aR=28,aG=28,aB=30, bR=115,bG=108,bB=237;
+  return `rgb(${Math.round(aR+(bR-aR)*pct)}, ${Math.round(aG+(bG-aG)*pct)}, ${Math.round(aB+(bB-aB)*pct)})`;
+}
+function interpolateBtnBg(pct) {
+  const aR=115,aG=108,aB=237, bR=255,bG=255,bB=255;
+  return `rgb(${Math.round(aR+(bR-aR)*pct)}, ${Math.round(aG+(bG-aG)*pct)}, ${Math.round(aB+(bB-aB)*pct)})`;
+}
+function interpolateBtnText(pct) {
+  const aR=255,aG=255,aB=255, bR=28,bG=28,bB=30;
+  return `rgb(${Math.round(aR+(bR-aR)*pct)}, ${Math.round(aG+(bG-aG)*pct)}, ${Math.round(aB+(bB-aB)*pct)})`;
+}
+function interpolateGlassBg(pct) {
+  const aR=255,aG=255,aB=255,aA=0.45, bR=115,bG=108,bB=237,bA=0.40;
+  return `rgba(${Math.round(aR+(bR-aR)*pct)}, ${Math.round(aG+(bG-aG)*pct)}, ${Math.round(aB+(bB-aB)*pct)}, ${(aA+(bA-aA)*pct).toFixed(3)})`;
+}
+
+function updateTabBtnColors(pct) {
+  const homeBtn = document.getElementById('tabBtnHome');
+  const groupsBtn = document.getElementById('tabBtnGroups');
+  const mapBtn = document.getElementById('tabBtnMap');
+  const activeColor = interpolateTextColor(pct);
+  const inactiveColor = interpolateMutedColor(pct);
+  if (homeBtn.classList.contains('active')) homeBtn.style.color = activeColor; else homeBtn.style.color = inactiveColor;
+  if (groupsBtn.classList.contains('active')) groupsBtn.style.color = activeColor; else groupsBtn.style.color = inactiveColor;
+  if (mapBtn.classList.contains('active')) mapBtn.style.color = activeColor; else mapBtn.style.color = inactiveColor;
+}
+
+// ═══ FRIENDS ═══
+function renderHomeFriends() {
+  const c = document.getElementById('homeFriendsList'); if (!c) return;
+  const sorted = [...FRIENDS].sort((a,b) => (b.status==='free'?1:0)-(a.status==='free'?1:0));
+  const isDark = state.isFree;
+  const txtColor = isDark ? '#FFFFFF' : '#1C1C1E';
+  const subColor = isDark ? 'rgba(255,255,255,0.50)' : 'rgba(0,0,0,0.40)';
+  const chevColor = isDark ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.22)';
+  c.innerHTML = sorted.map(f => {
+    const outerStyle = f.status==='free'
+      ? `border:2px solid var(--free-green); border-radius:50%; padding:2px; flex-shrink:0;`
+      : `border:2px solid transparent; border-radius:50%; padding:2px; flex-shrink:0;`;
+    return `<div class="friend-row" onclick="openProfile('${f.id}')" style="cursor:pointer;">
+      <div style="${outerStyle}">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--avatar-gray);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;">${f.initial}</div>
+      </div>
+      <div style="flex:1;">
+        <p class="friend-name" style="color:${txtColor};">${f.name}</p>
+        <p class="friend-sub" style="color:${subColor};">${f.subtitle}</p>
+      </div>
+      <span style="font-size:18px;font-weight:500;color:${chevColor};flex-shrink:0;align-self:center;">›</span>
+    </div>`;
+  }).join('');
+}
+
+function renderFriendList() {
+  const c = document.getElementById('listView'); if (!c) return;
+  const sorted = [...FRIENDS].sort((a,b) => (b.status==='free'?1:0)-(a.status==='free'?1:0));
+  const isDark = state.isFree;
+  const txtColor = isDark ? '#FFFFFF' : '#1C1C1E';
+  const subColor = isDark ? 'rgba(255,255,255,0.50)' : 'rgba(0,0,0,0.40)';
+  const chevColor = isDark ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.22)';
+  c.innerHTML = sorted.map(f => {
+    const outerStyle = f.status==='free'
+      ? `border:2px solid var(--free-green); border-radius:50%; padding:2px; flex-shrink:0;`
+      : `border:2px solid transparent; border-radius:50%; padding:2px; flex-shrink:0;`;
+    return `<div class="friend-row" onclick="openProfile('${f.id}')" style="cursor:pointer;">
+      <div style="${outerStyle}">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--avatar-gray);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;">${f.initial}</div>
+      </div>
+      <div style="flex:1;">
+        <p class="friend-name" style="color:${txtColor};">${f.name}</p>
+        <p class="friend-sub" style="color:${subColor};">${f.subtitle}</p>
+      </div>
+      <span style="font-size:18px;font-weight:500;color:${chevColor};flex-shrink:0;align-self:center;">›</span>
+    </div>`;
+  }).join('');
+}
+
+// ═══ PROFILE ═══
+let profileFriendId = null;
+let profileFollowing = true;
+
+function openProfile(friendId) {
+  const f = FRIENDS.find(x => x.id === friendId); if (!f) return;
+  profileFriendId = friendId;
+  profileFollowing = true;
+
+  const avatar = document.getElementById('profileAvatar');
+  avatar.innerHTML = f.initial;
+  avatar.style.border = f.status === 'free' ? '3px solid var(--free-green)' : '3px solid transparent';
+
+  document.getElementById('profileName').textContent = f.name;
+  document.getElementById('profileSub').textContent = f.subtitle;
+  document.getElementById('profileBio').textContent = f.bio;
+
+  const groups = f.mutualGroups;
+  const main = groups[0];
+  const rest = groups.length - 1;
+  document.getElementById('profileMutual').innerHTML = `Mutual groups: <strong style="color:#1C1C1E;font-weight:500;">${main}</strong> and <strong style="color:#1C1C1E;font-weight:500;">${rest} other${rest!==1?'s':''}</strong>`;
+
+  const followBtn = document.getElementById('profileFollowBtn');
+  followBtn.style.background = '#fff';
+  followBtn.style.border = '2px solid #D1D1D6';
+  followBtn.querySelector('svg').setAttribute('stroke', '#1C1C1E');
+  followBtn.onclick = toggleFollow;
+
+  renderCalendar(f.avail);
+  document.getElementById('profileModal').classList.add('open');
+}
+
+function closeProfile() {
+  document.getElementById('profileModal').classList.remove('open');
+  profileFriendId = null;
+}
+
+function toggleFollow() {
+  profileFollowing = !profileFollowing;
+  const btn = document.getElementById('profileFollowBtn');
+  const svg = btn.querySelector('svg');
+  if (profileFollowing) {
+    btn.style.background = '#fff';
+    btn.style.border = '2px solid #D1D1D6';
+    svg.setAttribute('stroke', '#1C1C1E');
+    svg.innerHTML = '<path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/>';
+  } else {
+    btn.style.background = '#F2F2F7';
+    btn.style.border = '2px solid #FF3B30';
+    svg.setAttribute('stroke', '#FF3B30');
+    svg.innerHTML = '<path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="14" y1="14" x2="20" y2="20"/><line x1="20" y1="14" x2="14" y2="20"/>';
+  }
+}
+
+function inviteFriend() {
+  closeProfile();
+  setTimeout(() => openPlanMenu(), 350);
+}
+
+function renderCalendar(avail) {
+  const days = ['M','T','W','T','F','S','S'];
+  const hours = ['8a','9a','10a','11a','12p','1p','2p','3p','4p','5p','6p','7p','8p'];
+  const c = document.getElementById('profileCalendar');
+
+  // Build hourly patterns from daily avail
+  const hourly = days.map((_, di) => {
+    const isFreeDay = avail[di];
+    return hours.map((_, hi) => {
+      if (isFreeDay) return hi >= 1 && hi <= 11; // 9a-7p free
+      return hi === 5 || hi === 6; // only 1p-2p free on busy days
+    });
+  });
+
+  let html = '<div style="display:grid;grid-template-columns:32px repeat(7,1fr);gap:3px;align-items:center;">';
+  // Header row
+  html += '<div></div>';
+  days.forEach(d => { html += `<div class="cal-day-header">${d}</div>`; });
+  // Hour rows
+  hours.forEach((h, hi) => {
+    html += `<div class="cal-time-label">${h}</div>`;
+    days.forEach((_, di) => {
+      const free = hourly[di][hi];
+      html += `<div class="cal-hour-cell ${free?'free':'busy'}" style="aspect-ratio:1;"></div>`;
+    });
+  });
+  html += '</div>';
+  c.innerHTML = html;
+}
+
+// ═══ PLAN MENU ═══
+function openPlanMenu() { document.getElementById('planOverlay').classList.add('open'); }
+function closePlanMenu(e) { if (e.target === document.getElementById('planOverlay')) document.getElementById('planOverlay').classList.remove('open'); }
+function selectActivity(name) { document.getElementById('planOverlay').classList.remove('open'); showToast(`RSVPs Sent! (${name})`); }
+
+let toastTimer;
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+}
+
+// ═══ GROUPS ═══
+function toggleGroup(group) {
+  state.expandedGroups[group] = !state.expandedGroups[group];
+  const expandEl = document.getElementById(group==='climbing'?'expandClimbing':'expandGaming');
+  const chevronEl = document.getElementById(group==='climbing'?'chevronClimbing':'chevronGaming');
+  if (state.expandedGroups[group]) { expandEl.classList.add('open'); chevronEl.style.transform = 'rotate(90deg)'; }
+  else { expandEl.classList.remove('open'); chevronEl.style.transform = 'rotate(0deg)'; }
+}
+
+function renderAllPolls() { renderPoll('climbing','pollClimbing'); renderPoll('gaming','pollGaming'); }
+function renderPoll(group, cid) {
+  const c = document.getElementById(cid); if (!c) return;
+  const poll = state.pollVotes[group];
+  const max = Math.max(...poll.options.map(o=>o.votes),1);
+  c.innerHTML = poll.options.map(o => {
+    const pct = Math.round((o.votes/max)*100);
+    const voted = state.userVotes[group] === o.id;
+    return `<div class="poll-option${voted?' voted':''}" onclick="votePoll('${group}','${o.id}')">
+      <div style="flex:1;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;"><span style="font-weight:600;font-size:15px;color:#1C1C1E;letter-spacing:-0.2px;">${o.label}</span><span style="font-size:12px;color:#8E8E93;font-weight:600;">${o.votes} vote${o.votes!==1?'s':''}${voted?' ✓':''}</span></div>
+      <div class="poll-bar"><div class="poll-bar-fill" style="width:${pct}%;"></div></div></div>
+    </div>`;
+  }).join('');
+}
+
+function votePoll(group, oid) {
+  if (state.userVotes[group] === oid) {
+    state.pollVotes[group].options.find(o=>o.id===oid).votes--;
+    delete state.userVotes[group];
+  } else {
+    if (state.userVotes[group]) state.pollVotes[group].options.find(o=>o.id===state.userVotes[group]).votes--;
+    state.pollVotes[group].options.find(o=>o.id===oid).votes++;
+    state.userVotes[group] = oid;
+  }
+  renderAllPolls();
+}
+
+function renderAllScrapbooks() { renderScrapbook('climbing','scrapbookClimbing'); renderScrapbook('gaming','scrapbookGaming'); }
+function renderScrapbook(group, cid) {
+  const c = document.getElementById(cid); if (!c) return;
+  const colors = SCRAPBOOK_COLORS[group], emojis = SCRAPBOOK_EMOJI[group];
+  c.innerHTML = colors.map((cl,i) => `<div class="scrapbook-thumb" style="background:${cl};">${emojis[i]}</div>`).join('');
+}
+
+// ═══ MAP ═══
+function switchMapView(view) {
+  state.mapView = view;
+  document.getElementById('mapView').style.display = view==='map'?'block':'none';
+  document.getElementById('listView').style.display = view==='list'?'block':'none';
+  const bm = document.getElementById('btnMapView'), bl = document.getElementById('btnListView');
+  if (view==='map') {
+    Object.assign(bm.style,{background:'#fff',color:'#1C1C1E',fontWeight:'600',boxShadow:'0 1px 4px rgba(0,0,0,0.06)'});
+    Object.assign(bl.style,{background:'transparent',color:'#8E8E93',fontWeight:'500',boxShadow:'none'});
+  } else {
+    Object.assign(bl.style,{background:'#fff',color:'#1C1C1E',fontWeight:'600',boxShadow:'0 1px 4px rgba(0,0,0,0.06)'});
+    Object.assign(bm.style,{background:'transparent',color:'#8E8E93',fontWeight:'500',boxShadow:'none'});
+  }
+}
+
+init();
+</script>
+</body>
+</html>
